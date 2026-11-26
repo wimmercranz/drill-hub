@@ -8,7 +8,7 @@ export async function sendEmail({ to, subject, text }: { to: string; subject: st
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.log(`\n✉️  E-mail (not sent — RESEND_API_KEY not set)\nTo: ${to}\nSubject: ${subject}\n\n${text}\n`);
-    return { sent: false };
+    return { sent: false, error: "RESEND_API_KEY is not set" };
   }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -21,8 +21,9 @@ export async function sendEmail({ to, subject, text }: { to: string; subject: st
     }),
   });
   if (!res.ok) {
-    console.error("E-mail failed:", res.status, await res.text());
-    return { sent: false };
+    const body = await res.text();
+    console.error("E-mail failed:", res.status, body);
+    return { sent: false, error: `Resend refused the e-mail (${res.status}): ${body.slice(0, 300)}` };
   }
   return { sent: true };
 }

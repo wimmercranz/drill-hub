@@ -5,9 +5,9 @@ import { addMinutes, formatDate } from "./time";
 
 const DAY = 24 * 60;
 
-/** Usage numbers for the 7 days before `now`. Counts only — no names or e-mail addresses of users. */
-export async function weeklyStats(now = new Date()) {
-  const since = addMinutes(now, -7 * DAY);
+/** Usage numbers for the `days` days before `now`. Counts only — no names or e-mail addresses of users. */
+export async function weeklyStats(now = new Date(), days = 7) {
+  const since = addMinutes(now, -days * DAY);
   const week = { gte: since, lt: now };
 
   const [
@@ -49,7 +49,7 @@ export async function weeklyStats(now = new Date()) {
   const avgRating = ratings.length ? ratings.reduce((s, r) => s + r.rating, 0) / ratings.length : null;
 
   return {
-    since, now,
+    since, now, days,
     users, newUsers, activeUsers: active.size,
     teams, newTeams, players, coaches, newPlayers,
     invitesSent, invitesAccepted, invitesOpen,
@@ -99,5 +99,5 @@ export async function sendWeeklyReport() {
   if (!to) return { sent: false, reason: "REPORT_EMAIL is not set" };
   const stats = await weeklyStats();
   const res = await sendEmail({ to, subject: `Drillpin weekly report — ${stats.newUsers} new users, ${stats.activeUsers} active`, text: reportText(stats) });
-  return { sent: res.sent };
+  return res.sent ? { sent: true } : { sent: false, reason: res.error ?? "E-mail could not be sent" };
 }

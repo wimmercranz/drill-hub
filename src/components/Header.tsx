@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { profileHref } from "@/lib/profiles";
+import { isAdmin } from "@/lib/admin";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
 
@@ -18,6 +19,7 @@ export default async function Header() {
           <Link href="/drills" className="btn-ghost">Drills</Link>
           {user && <Link href="/me" className="btn-ghost">My Drills</Link>}
           {user && <Link href="/teams" className="btn-ghost">Teams</Link>}
+          {isAdmin(user?.email) && <Link href="/admin" className="btn-ghost">Admin</Link>}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {user ? (
