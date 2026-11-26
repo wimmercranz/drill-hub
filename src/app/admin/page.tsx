@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { isAdmin } from "@/lib/admin";
+import { adminEmails, isAdmin } from "@/lib/admin";
 import { weeklyStats } from "@/lib/weeklyReport";
 import { formatDate } from "@/lib/time";
 import { sendReportNow } from "@/app/actions/admin";
@@ -15,7 +14,7 @@ const PERIODS = [7, 30, 90] as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const user = await requireUser("/admin");
-  if (!isAdmin(user.email)) notFound();
+  if (!isAdmin(user.email)) return <NotAdmin email={user.email} configured={adminEmails().length > 0} />;
   const { days: daysParam } = await searchParams;
   const days = PERIODS.find((d) => String(d) === daysParam) ?? 7;
   const s = await weeklyStats(new Date(), days);
@@ -121,6 +120,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <SubmitButton className="btn-secondary" pendingText="Sending…">Send report now</SubmitButton>
         </ActionForm>
       </section>
+    </div>
+  );
+}
+
+/** Shown to logged-in users who aren't admins. Reveals no numbers — only what's needed to set up admin access. */
+function NotAdmin({ email, configured }: { email: string; configured: boolean }) {
+  return (
+    <div className="container-page max-w-xl py-16">
+      <div className="card p-6">
+        <h1 className="text-xl font-bold">Admin</h1>
+        <p className="mt-2 text-sm text-ink-700">
+          You&apos;re logged in as <strong>{email}</strong>, which isn&apos;t an admin account.
+        </p>
+        <p className="mt-2 text-sm text-ink-500">
+          {configured
+            ? "An admin address is set on the server, but it's a different address from the one you're logged in with."
+            : "No admin address is set on the server yet: REPORT_EMAIL (or ADMIN_EMAILS) is missing, or the site hasn't been redeployed since it was added."}
+        </p>
+      </div>
     </div>
   );
 }

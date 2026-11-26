@@ -5,10 +5,13 @@ import "server-only";
  * Admins can open /admin to see usage numbers.
  */
 export function isAdmin(email: string | null | undefined) {
-  if (!email) return false;
-  const list = (process.env.ADMIN_EMAILS || process.env.REPORT_EMAIL || "")
+  return !!email && adminEmails().includes(email.trim().toLowerCase());
+}
+
+/** The admin addresses the server sees (quotes and spaces around values are ignored). */
+export function adminEmails() {
+  return (process.env.ADMIN_EMAILS || process.env.REPORT_EMAIL || "")
     .split(",")
-    .map((e) => e.trim().toLowerCase())
+    .map((e) => e.trim().replace(/^["']|["']$/g, "").trim().toLowerCase())
     .filter(Boolean);
-  return list.includes(email.toLowerCase());
 }
