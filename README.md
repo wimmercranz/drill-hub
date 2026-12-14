@@ -113,6 +113,22 @@ Open <http://localhost:3000>. Next time, only `npm run dev` is needed. On your c
 | `prisma/seed-data/basketball.ts` | The starter drills |
 | `src/app/terms`, `src/app/privacy` | Terms of use and privacy policy (drafts) |
 
+## Visible on Google and to AI assistants
+
+The site tells search engines and AI crawlers what's public:
+
+- `/robots.txt` lets crawlers read the drill library and keeps them out of personal and team pages.
+- `/sitemap.xml` lists every public drill and skill category.
+- `/llms.txt` gives AI assistants a plain-text overview of all drills.
+- Every drill page has its own title, description, preview image and structured data (schema.org *HowTo* + *VideoObject*), so Google can show it as a step-by-step guide with a video.
+
+**Register the site with Google (once, ~10 minutes):**
+1. Go to <https://search.google.com/search-console> → **Add property** → **Domain** → `drillpin.app`.
+2. Google shows a TXT record. Add it in Vercel under **your team → Domains → drillpin.app → DNS Records** (type `TXT`, name `@`).
+3. Back in Search Console click **Verify**, then **Sitemaps** → enter `sitemap.xml` → **Submit**.
+
+Bing (which also feeds ChatGPT search and Copilot): <https://www.bing.com/webmasters> → **Import from Google Search Console**.
+
 ## Daily drill agent
 
 A scheduled task (**"Drillpin: add 5 daily drills"**) runs every morning at 06:07 Swedish time until **12 November 2026**.

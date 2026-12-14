@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { coachedTeams, collectionState, drillCardInclude, levelLabel, lines, usedCount, visibleTo } from "@/lib/drills";
-import { embedUrl } from "@/lib/video";
+import { embedUrl, thumbnailUrl, youtubeId } from "@/lib/video";
+import { appUrl } from "@/lib/email";
 import { profileHref } from "@/lib/profiles";
 import { deleteDrill, moveSaveToBoard, toggleSave, toggleTeamDrill } from "@/app/actions/drills";
 import { addDrillToTemplate } from "@/app/actions/templates";
@@ -27,7 +28,50 @@ async function loadDrill(slug: string, userId: string | null) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await getCurrentUser();
   const drill = await loadDrill((await params).slug, user?.id ?? null);
-  return { title: drill?.title ?? "Drill", description: drill?.summary };
+  if (!drill) return { title: "Drill" };
+  const thumb = thumbnailUrl(drill.videoUrl);
+  const title = `${drill.title} – ${drill.sport.name.toLowerCase()} drill`;
+  return {
+    title,
+    description: drill.summary,
+    alternates: { canonical: `/drills/${drill.slug}` },
+    openGraph: { type: "article", title, description: drill.summary, url: `/drills/${drill.slug}`, images: thumb ? [{ url: thumb }] : undefined },
+    twitter: { card: thumb ? "summary_large_image" : "summary", title, description: drill.summary, images: thumb ? [thumb] : undefined },
+    // Team and private drills must never show up in search engines.
+    robots: drill.visibility === "PUBLIC" ? undefined : { index: false, follow: false },
+  };
+}
+
+/** schema.org HowTo (+ VideoObject): lets Google show drills as step-by-step guides. */
+function drillJsonLd(drill: NonNullable<Awaited<ReturnType<typeof loadDrill>>>) {
+  const url = `${appUrl()}/drills/${drill.slug}`;
+  const thumb = thumbnailUrl(drill.videoUrl);
+  const yt = youtubeId(drill.videoUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: drill.title,
+    description: drill.summary,
+    url,
+    totalTime: `PT${drill.durationMin}M`,
+    ...(thumb ? { image: thumb } : {}),
+    supply: drill.equipment ? drill.equipment.split(",").map((e) => ({ "@type": "HowToSupply", name: e.trim() })) : undefined,
+    step: lines(drill.steps).map((text, i) => ({ "@type": "HowToStep", position: i + 1, text, url: `${url}#step-${i + 1}` })),
+    keywords: [drill.sport.name, ...drill.categories.map((c) => c.name), "drill"].join(", "),
+    ...(yt
+      ? {
+          video: {
+            "@type": "VideoObject",
+            name: drill.sourceTitle ?? drill.title,
+            description: drill.summary,
+            thumbnailUrl: thumb,
+            embedUrl: `https://www.youtube.com/embed/${yt}`,
+            contentUrl: `https://www.youtube.com/watch?v=${yt}`,
+            uploadDate: drill.createdAt.toISOString(),
+          },
+        }
+      : {}),
+  };
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -74,6 +118,9 @@ export default async function DrillPage({ params }: Props) {
 
   return (
     <div className="container-page py-8">
+      {drill.visibility === "PUBLIC" && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(drillJsonLd(drill)).replace(/</g, "\\u003c") }} />
+      )}
       <nav className="mb-4 text-sm text-ink-500">
         <Link href="/drills" className="hover:text-brand-700">Drills</Link>
         {drill.categories[0] && (
@@ -131,7 +178,7 @@ export default async function DrillPage({ params }: Props) {
             <Section title="How it works">
               <ol className="space-y-3">
                 {steps.map((s, i) => (
-                  <li key={i} className="flex gap-3">
+                  <li key={i} id={`step-${i + 1}`} className="flex gap-3">
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
                     <span className="pt-0.5 text-ink-700">{s}</span>
                   </li>

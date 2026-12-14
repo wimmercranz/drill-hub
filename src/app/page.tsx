@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { collectionState, drillCardInclude, usedCount } from "@/lib/drills";
 import { getCurrentUser } from "@/lib/auth";
+import { appUrl } from "@/lib/email";
 import DrillCard, { DrillGrid } from "@/components/DrillCard";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
@@ -22,8 +23,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     .slice(0, 8);
   const newest = [...drills].sort((a, b) => +b.createdAt - +a.createdAt).slice(0, 4);
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Drillpin",
+    url: appUrl(),
+    description: "Basketball drill library and practice planner for coaches and players.",
+    potentialAction: { "@type": "SearchAction", target: `${appUrl()}/drills?q={search_term_string}`, "query-input": "required name=search_term_string" },
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {deleted && (
         <p className="bg-emerald-50 py-3 text-center text-sm text-emerald-800">Your account and personal data have been deleted.</p>
       )}

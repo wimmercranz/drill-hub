@@ -1,11 +1,25 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { LEVELS, collectionState, drillCardInclude, usedCount, visibleTo } from "@/lib/drills";
 import DrillCard, { DrillGrid } from "@/components/DrillCard";
 
-export const metadata = { title: "Drills" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Search> }): Promise<Metadata> {
+  const { cat = "", q = "" } = await searchParams;
+  const category = cat ? await db.category.findFirst({ where: { slug: cat, sport: { slug: "basketball" } } }) : null;
+  const title = category ? `${category.name} drills for basketball` : "Basketball drill library";
+  return {
+    title,
+    description: category
+      ? `Free basketball ${category.name.toLowerCase()} drills with video and step-by-step instructions for coaches and players.`
+      : "Browse free basketball drills with video, setup, steps and coaching points. Filter by skill and level.",
+    alternates: { canonical: category ? `/drills?cat=${category.slug}` : "/drills" },
+    // Search results pages are for people, not search engines.
+    robots: q ? { index: false, follow: true } : undefined,
+  };
+}
 
 type Search = { q?: string; cat?: string; level?: string; sort?: string; video?: string };
 
